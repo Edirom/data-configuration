@@ -240,19 +240,24 @@
             <mets:div ID="MUS_0000" TYPE="measures">
                <xsl:for-each select="//body//measure[@facs]">
                   <xsl:variable name="mPos" select="position()"/>
-                  <xsl:variable name="zoneId" select="substring-after(@facs, '#')"/>
-                  <xsl:variable name="zone" select="//zone[@xml:id = $zoneId]"/>
-                  <xsl:variable name="surface" select="$zone/ancestor::surface[1]"/>
-                  <xsl:variable name="surfacePos" select="if ($surface) then count($surface/preceding::surface) + 1 else ()"/>
+                  <xsl:variable name="doc" select="root()"/>
                   <mets:div ID="{concat('MUS_0000_', format-number($mPos, '0000'))}" ORDER="{$mPos}"
                             ORDERLABEL="{(@n, @label, string($mPos))[1]}" LABEL="{$pieceLabel}" TYPE="measure">
-                     <xsl:if test="$zone and $surfacePos">
-                        <mets:fptr>
-                           <mets:area SHAPE="RECT"
-                                      COORDS="{concat($zone/@ulx, ',', $zone/@uly, ',', $zone/@lrx, ',', $zone/@lry)}"
-                                      FILEID="{concat('FILE_', format-number($surfacePos, '0000'), '_DEFAULT')}"/>
-                        </mets:fptr>
-                     </xsl:if>
+                     <!-- one area per zone: a measure split across systems or pages lists several
+                          zones in @facs, in reading order -->
+                     <xsl:for-each select="tokenize(normalize-space(@facs), ' ')">
+                        <xsl:variable name="zoneId" select="substring-after(., '#')"/>
+                        <xsl:variable name="zone" select="$doc//zone[@xml:id = $zoneId][1]"/>
+                        <xsl:variable name="surface" select="$zone/ancestor::surface[1]"/>
+                        <xsl:variable name="surfacePos" select="if ($surface) then count($surface/preceding::surface) + 1 else ()"/>
+                        <xsl:if test="$zone and $surfacePos">
+                           <mets:fptr>
+                              <mets:area SHAPE="RECT"
+                                         COORDS="{concat($zone/@ulx, ',', $zone/@uly, ',', $zone/@lrx, ',', $zone/@lry)}"
+                                         FILEID="{concat('FILE_', format-number($surfacePos, '0000'), '_DEFAULT')}"/>
+                           </mets:fptr>
+                        </xsl:if>
+                     </xsl:for-each>
                      <mets:fptr>
                         <mets:area FILEID="FILE_0001_SCORE" BEGIN="{@xml:id}" END="{@xml:id}" BETYPE="IDREF"/>
                      </mets:fptr>
